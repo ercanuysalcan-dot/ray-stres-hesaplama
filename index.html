@@ -119,8 +119,8 @@
         </select>
       </div>
       <div class="full">
-        <label for="alpha">Genleşme katsayısı α (×10⁻⁶ /°C)</label>
-        <input id="alpha" type="number" inputmode="decimal" step="any" value="11.5">
+        <label for="k">Katsayı</label>
+        <input id="k" type="number" inputmode="decimal" step="any" value="0.00115">
       </div>
     </div>
   </section>
@@ -131,7 +131,8 @@
       <div id="status" class="status s-pull">—</div>
       <div class="box big">
         <div class="k">Gerekli uzama (ΔL)</div>
-        <div class="v"><span id="dL">0</span> <span class="u">mm</span></div>
+        <div class="v"><span id="dLcm">0</span> <span class="u">cm</span></div>
+        <div class="k">= <span id="dL">0</span> mm</div>
       </div>
       <div class="box">
         <div class="k">Sıcaklık farkı (ΔT)</div>
@@ -178,9 +179,10 @@
     <h2>Formül</h2>
     <p class="note">
       ΔT = Nötr sıcaklık − Ray sıcaklığı<br>
-      ΔL (mm) = α × L (m) × 1000 × ΔT<br>
+      ΔL (cm) = L (m) × ΔT × 0,00115<br>
+      ΔL (mm) = ΔL (cm) × 10<br>
       Kesme boşluğu = ΔL + kaynak aralığı<br>
-      F (kN) = E × A × α × ΔT / 1000 &nbsp;(E = 210 000 N/mm², A = ray kesit alanı)<br><br>
+      F (kN) = E × A × (0,00115 / 100) × ΔT / 1000 &nbsp;(E = 210 000 N/mm², A = ray kesit alanı)<br><br>
       Nötr sıcaklık ve kaynak aralığı değerlerini kendi kurumunuzun talimatına göre girin.
     </p>
   </section>
@@ -193,7 +195,7 @@ const KEY = 'stres_hesap_v1';
 let dlP = null;
 const getDl = () => dlP || (dlP = (window.claude && window.claude.use) ? window.claude.use('downloads').catch(()=>null) : Promise.resolve(null));
 setTimeout(getDl, 0);
-const fields = ['loc','L','Tr','Tn','gap','rail','pts','alpha'];
+const fields = ['loc','L','Tr','Tn','gap','rail','pts','k'];
 
 function store(get, val){
   try{
@@ -216,7 +218,7 @@ let last = null;
 
 function calc(){
   const L = num('L'), Tr = num('Tr'), Tn = num('Tn'), gap = num('gap') || 0;
-  const a = num('alpha') * 1e-6, A = parseFloat($('rail').value), pts = parseInt($('pts').value);
+  const a = num('k') / 100, A = parseFloat($('rail').value), pts = parseInt($('pts').value);
   const dT = Tn - Tr;
   const perC = a * L * 1000;
   const dL = perC * dT;
@@ -225,6 +227,7 @@ function calc(){
 
   $('dT').textContent = fmt(dT);
   $('dL').textContent = fmt(Math.max(dL,0));
+  $('dLcm').textContent = fmt(Math.max(dL,0)/10, 2);
   $('perC').textContent = fmt(perC, 2);
   $('cut').textContent = fmt(cut);
   $('F').textContent = fmt(Math.max(F,0), 0);
